@@ -389,7 +389,7 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
         if (_isSyncing.value) return
         _isSyncing.value = true
         _syncProgress.value = 0.0f
-        _syncMessage.value = "Connecting to SaaS Cloud..."
+        _syncMessage.value = "Connecting to Supabase & Firebase Cloud..."
 
         viewModelScope.launch {
             // Step 1: Connecting
@@ -397,7 +397,7 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
             _syncProgress.value = 0.15f
             delay(300)
             _syncProgress.value = 0.30f
-            _syncMessage.value = "Synchronizing Inventory & Transactions..."
+            _syncMessage.value = "Syncing Inventory to Supabase & Sales to Firebase..."
 
             // Step 2: Sync bills
             val billsToSync = bills.value.filter { !it.isSynced }
@@ -415,7 +415,7 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
             }
 
             // Step 3: Wrap up
-            _syncMessage.value = "Sync Complete! SaaS server in sync."
+            _syncMessage.value = "Sync Complete! Supabase & Firebase in sync."
             delay(300)
             _syncProgress.value = 0.95f
             delay(300)

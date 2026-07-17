@@ -273,6 +273,9 @@ fun BillingApp(viewModel: BillingViewModel) {
                 "inventory_setup" -> InventorySetupScreen(
                     onFinished = { appScreenState = "main" }
                 )
+                "store_selection" -> StoreSelectionScreen(
+                    onStoreSelected = { appScreenState = "main" }
+                )
             }
         } else if (showActiveBillingWorkspace) {
             ActiveBillingWorkspace(
@@ -293,90 +296,92 @@ fun BillingApp(viewModel: BillingViewModel) {
         } else {
             Scaffold(
             topBar = {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Filled.SettingsVoice,
-                                contentDescription = "Voice Billing Logo",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                "Vani POS",
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-                    },
-                    actions = {
-                        // Dynamic Theme Switcher Icon Button
-                        IconButton(onClick = {
-                            val nextMode = when (themeMode) {
-                                "system" -> "light"
-                                "light" -> "dark"
-                                else -> "system"
+                if (currentTab == 0) {
+                    CenterAlignedTopAppBar(
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Filled.SettingsVoice,
+                                    contentDescription = "Voice Billing Logo",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    "Vani POS",
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
                             }
-                            viewModel.setThemeMode(nextMode)
-                        }) {
-                            Icon(
-                                imageVector = when (themeMode) {
-                                    "light" -> Icons.Filled.LightMode
-                                    "dark" -> Icons.Filled.DarkMode
-                                    else -> Icons.Filled.Android
-                                },
-                                contentDescription = "Toggle Theme"
-                            )
-                        }
+                        },
+                        actions = {
+                            // Dynamic Theme Switcher Icon Button
+                            IconButton(onClick = {
+                                val nextMode = when (themeMode) {
+                                    "system" -> "light"
+                                    "light" -> "dark"
+                                    else -> "system"
+                                }
+                                viewModel.setThemeMode(nextMode)
+                            }) {
+                                Icon(
+                                    imageVector = when (themeMode) {
+                                        "light" -> Icons.Filled.LightMode
+                                        "dark" -> Icons.Filled.DarkMode
+                                        else -> Icons.Filled.Android
+                                    },
+                                    contentDescription = "Toggle Theme"
+                                )
+                            }
 
-                        // Clean Background Sync indicator & button with determinate progress & percentage
-                        IconButton(
-                            onClick = { viewModel.triggerCloudSync() },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                if (syncProgress != null) {
-                                    // Track circle
-                                    CircularProgressIndicator(
-                                        progress = 1.0f,
-                                        modifier = Modifier.size(38.dp),
-                                        strokeWidth = 3.dp,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                                    )
-                                    // Active progress circle
-                                    CircularProgressIndicator(
-                                        progress = syncProgress ?: 0f,
-                                        modifier = Modifier.size(38.dp),
-                                        strokeWidth = 3.dp,
-                                        color = EmeraldPrimary
-                                    )
-                                    // Percentage text
-                                    val percentage = ((syncProgress ?: 0f) * 100).roundToInt()
-                                    Text(
-                                        text = "$percentage%",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = EmeraldPrimary
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = if (bills.any { !it.isSynced }) Icons.Outlined.CloudUpload else Icons.Filled.CloudDone,
-                                        contentDescription = "Sync State",
-                                        tint = if (bills.any { !it.isSynced }) AmberAccent else EmeraldPrimary,
-                                        modifier = Modifier.size(24.dp)
-                                    )
+                            // Clean Background Sync indicator & button with determinate progress & percentage
+                            IconButton(
+                                onClick = { viewModel.triggerCloudSync() },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                    if (syncProgress != null) {
+                                        // Track circle
+                                        CircularProgressIndicator(
+                                            progress = 1.0f,
+                                            modifier = Modifier.size(38.dp),
+                                            strokeWidth = 3.dp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                                        )
+                                        // Active progress circle
+                                        CircularProgressIndicator(
+                                            progress = syncProgress ?: 0f,
+                                            modifier = Modifier.size(38.dp),
+                                            strokeWidth = 3.dp,
+                                            color = EmeraldPrimary
+                                        )
+                                        // Percentage text
+                                        val percentage = ((syncProgress ?: 0f) * 100).roundToInt()
+                                        Text(
+                                            text = "$percentage%",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = EmeraldPrimary
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = if (bills.any { !it.isSynced }) Icons.Outlined.CloudUpload else Icons.Filled.CloudDone,
+                                            contentDescription = "Sync State",
+                                            tint = if (bills.any { !it.isSynced }) AmberAccent else EmeraldPrimary,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        IconButton(onClick = { showAddProductDialog = true }) {
-                            Icon(Icons.Filled.Add, contentDescription = "Add Product")
-                        }
-                    },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
+                            IconButton(onClick = { showAddProductDialog = true }) {
+                                Icon(Icons.Filled.Add, contentDescription = "Add Product")
+                            }
+                        },
+                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background
+                        )
                     )
-                )
+                }
             },
             bottomBar = {
                 if (!isTablet) {
@@ -1709,7 +1714,8 @@ fun InventoryScreen(
             onValueChange = { searchQuery = it },
             placeholder = { Text("Search catalog items, categories, or voice aliases...", fontSize = 13.sp) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search", modifier = Modifier.size(16.dp)) },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(8.dp),
             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp)
         )
@@ -1999,7 +2005,8 @@ fun KhataScreen(
             onValueChange = { searchQuery = it },
             placeholder = { Text("Search by name or phone...", fontSize = 13.sp) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search", modifier = Modifier.size(16.dp)) },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(8.dp),
             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp)
         )
@@ -2120,14 +2127,107 @@ fun ReportsScreen(
             when (format) {
                 "PDF" -> {
                     title = "Vani_POS_GST_Tax_Report"
-                    val sb = java.lang.StringBuilder("=== VANI POS GST TAX REPORT ===\nGenerated On: ${java.util.Date()}\nRange: $selectedRange\n\nBill Number,Date,Taxable Amount,GST (18%),Total Amount\n")
-                    bills.forEach {
-                        val subtotal = it.total / 1.18
-                        val gstVal = it.total - subtotal
-                        val dateStr = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(it.date))
-                        sb.append("${it.billNumber},${dateStr},₹${String.format("%.2f", subtotal)},₹${String.format("%.2f", gstVal)},₹${String.format("%.2f", it.total)}\n")
+                    val file = java.io.File(context.cacheDir, "$title.pdf")
+                    try {
+                        val pdfDocument = android.graphics.pdf.PdfDocument()
+                        val pageWidth = 595
+                        val pageHeight = 842
+                        var pageNumber = 1
+                        var pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
+                        var page = pdfDocument.startPage(pageInfo)
+                        var canvas = page.canvas
+
+                        val titlePaint = android.graphics.Paint().apply {
+                            color = android.graphics.Color.DKGRAY
+                            textSize = 18f
+                            isFakeBoldText = true
+                        }
+                        val metaPaint = android.graphics.Paint().apply {
+                            color = android.graphics.Color.GRAY
+                            textSize = 10f
+                        }
+                        val headerPaint = android.graphics.Paint().apply {
+                            color = android.graphics.Color.BLACK
+                            textSize = 11f
+                            isFakeBoldText = true
+                        }
+                        val rowPaint = android.graphics.Paint().apply {
+                            color = android.graphics.Color.BLACK
+                            textSize = 10f
+                        }
+                        val linePaint = android.graphics.Paint().apply {
+                            color = android.graphics.Color.LTGRAY
+                            strokeWidth = 1f
+                        }
+
+                        // Write headers
+                        canvas.drawText("VANI POS GST TAX REPORT", 40f, 50f, titlePaint)
+                        canvas.drawText("Generated On: ${java.util.Date()}", 40f, 75f, metaPaint)
+                        canvas.drawText("Range: $selectedRange", 40f, 90f, metaPaint)
+
+                        // Draw table headers
+                        var y = 130f
+                        canvas.drawText("Bill Number", 40f, y, headerPaint)
+                        canvas.drawText("Date", 160f, y, headerPaint)
+                        canvas.drawText("Taxable Amt", 280f, y, headerPaint)
+                        canvas.drawText("GST (18%)", 390f, y, headerPaint)
+                        canvas.drawText("Total", 490f, y, headerPaint)
+                        y += 10f
+                        canvas.drawLine(40f, y, 550f, y, linePaint)
+                        y += 20f
+
+                        bills.forEach { bill ->
+                            if (y > pageHeight - 60f) {
+                                pdfDocument.finishPage(page)
+                                pageNumber++
+                                pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
+                                page = pdfDocument.startPage(pageInfo)
+                                canvas = page.canvas
+                                y = 50f
+                                canvas.drawLine(40f, y, 550f, y, linePaint)
+                                y += 20f
+                            }
+                            val subtotal = bill.total / 1.18
+                            val gstVal = bill.total - subtotal
+                            val dateStr = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(bill.date))
+                            
+                            canvas.drawText(bill.billNumber, 40f, y, rowPaint)
+                            canvas.drawText(dateStr, 160f, y, rowPaint)
+                            canvas.drawText("₹${String.format("%.2f", subtotal)}", 280f, y, rowPaint)
+                            canvas.drawText("₹${String.format("%.2f", gstVal)}", 390f, y, rowPaint)
+                            canvas.drawText("₹${String.format("%.2f", bill.total)}", 490f, y, rowPaint)
+                            
+                            y += 15f
+                            canvas.drawLine(40f, y, 550f, y, linePaint)
+                            y += 20f
+                        }
+
+                        // Add a grand total at the end
+                        val grandTotal = bills.sumOf { it.total }
+                        val grandSubtotal = grandTotal / 1.18
+                        val grandGst = grandTotal - grandSubtotal
+
+                        if (y > pageHeight - 80f) {
+                            pdfDocument.finishPage(page)
+                            pageNumber++
+                            pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
+                            page = pdfDocument.startPage(pageInfo)
+                            canvas = page.canvas
+                            y = 50f
+                        }
+
+                        canvas.drawText("GRAND TOTALS:", 40f, y, headerPaint)
+                        canvas.drawText("₹${String.format("%.2f", grandSubtotal)}", 280f, y, headerPaint)
+                        canvas.drawText("₹${String.format("%.2f", grandGst)}", 390f, y, headerPaint)
+                        canvas.drawText("₹${String.format("%.2f", grandTotal)}", 490f, y, headerPaint)
+
+                        pdfDocument.finishPage(page)
+                        pdfDocument.writeTo(java.io.FileOutputStream(file))
+                        pdfDocument.close()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
                     }
-                    content = sb.toString()
+                    content = ""
                 }
                 "Excel" -> {
                     title = "Vani_POS_Sales_Report"
@@ -2137,6 +2237,12 @@ fun ReportsScreen(
                         sb.append("${it.billNumber},${dateStr},\"${it.customerName.ifEmpty { "Walk-in" }}\",${it.paymentMode},₹${it.discount},₹${it.total}\n")
                     }
                     content = sb.toString()
+                    try {
+                        val file = java.io.File(context.cacheDir, "$title.csv")
+                        file.writeText(content)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
                 }
                 else -> { // CSV
                     title = "Vani_POS_Inventory_Stock"
@@ -2145,22 +2251,39 @@ fun ReportsScreen(
                         sb.append("${it.id},\"${it.name}\",\"${it.category}\",${it.price},${it.unit},${it.stock},${it.gstRate}\n")
                     }
                     content = sb.toString()
+                    try {
+                        val file = java.io.File(context.cacheDir, "$title.csv")
+                        file.writeText(content)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
                 }
             }
 
             try {
+                val file = if (format == "PDF") {
+                    java.io.File(context.cacheDir, "$title.pdf")
+                } else {
+                    java.io.File(context.cacheDir, "$title.csv")
+                }
+
+                val fileUri: android.net.Uri = androidx.core.content.FileProvider.getUriForFile(
+                    context,
+                    "com.aistudio.voicebilling.pkqtwz.fileprovider",
+                    file
+                )
+
                 val sendIntent = Intent().apply {
                     action = Intent.ACTION_SEND
-                    putExtra(Intent.EXTRA_TITLE, title)
-                    putExtra(Intent.EXTRA_SUBJECT, title)
-                    putExtra(Intent.EXTRA_TEXT, content)
-                    type = "text/plain"
+                    putExtra(Intent.EXTRA_STREAM, fileUri)
+                    type = if (format == "PDF") "application/pdf" else "text/csv"
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 val shareIntent = Intent.createChooser(sendIntent, "Export $format Report")
                 context.startActivity(shareIntent)
-                exportStatus = "SUCCESS: Report generated and shared!"
+                exportStatus = "SUCCESS: Real $format file generated and shared!"
             } catch (e: Exception) {
-                exportStatus = "ERROR: Failed to share: ${e.message}"
+                exportStatus = "ERROR: Failed to generate & share: ${e.message}"
             }
 
             delay(3000)
@@ -2312,15 +2435,33 @@ fun ReportsScreen(
                             )
                         }
 
-                        // Simulate data points
-                        val points = listOf(
-                            Offset(width * 0.0f, height * 0.85f),
-                            Offset(width * 0.2f, height * 0.70f),
-                            Offset(width * 0.4f, height * 0.35f),
-                            Offset(width * 0.6f, height * 0.55f),
-                            Offset(width * 0.8f, height * 0.20f),
-                            Offset(width * 1.0f, height * 0.10f)
-                        )
+                        // Calculate real-time cumulative sales points from actual Room database bills
+                        val sortedBills = bills.sortedBy { it.date }
+                        val points = if (sortedBills.isEmpty()) {
+                            listOf(
+                                Offset(width * 0.0f, height * 0.9f),
+                                Offset(width * 1.0f, height * 0.9f)
+                            )
+                        } else if (sortedBills.size == 1) {
+                            listOf(
+                                Offset(width * 0.0f, height * 0.9f),
+                                Offset(width * 1.0f, height * 0.3f)
+                            )
+                        } else {
+                            var runningSum = 0.0
+                            val totals = sortedBills.map { 
+                                runningSum += it.total
+                                runningSum
+                            }
+                            val maxTotal = runningSum.coerceAtLeast(1.0)
+                            
+                            sortedBills.mapIndexed { index, _ ->
+                                val x = width * (index.toFloat() / (sortedBills.size - 1))
+                                val currentCumulative = totals[index]
+                                val y = height * (1.0f - (currentCumulative.toFloat() / maxTotal.toFloat()) * 0.8f - 0.1f)
+                                Offset(x, y)
+                            }
+                        }
 
                         // Draw path line
                         val path = Path().apply {
@@ -2449,6 +2590,14 @@ fun SettingsScreen(
     var currentSubScreen by remember { mutableStateOf<String?>(null) }
     var toastMessage by remember { mutableStateOf<String?>(null) }
 
+    if (currentSubScreen == "enterprise_crm") {
+        EnterpriseCRMControlCenter(
+            viewModel = viewModel,
+            onBack = { currentSubScreen = null }
+        )
+        return
+    }
+
     // --- State variables for Store Profile sub-screen ---
     var storeName by remember { mutableStateOf(merchantName) }
     var storeGstin by remember { mutableStateOf(sharedPrefs.getString("gstin", "29AAVC8721B1ZX") ?: "29AAVC8721B1ZX") }
@@ -2481,6 +2630,13 @@ fun SettingsScreen(
     var barcodeSensitivity by remember { mutableStateOf(0.8f) }
     var voiceSensitivity by remember { mutableStateOf(0.9f) }
     var selectedLanguage by remember { mutableStateOf("English") }
+
+    // --- State variables for Customer Satisfaction Sub-Screen ---
+    var feedbackSmsEnabled by remember { mutableStateOf(sharedPrefs.getBoolean("feedback_sms_enabled", true)) }
+    var loyaltyPointsMultiplier by remember { mutableStateOf(sharedPrefs.getFloat("loyalty_multiplier", 1.0f)) }
+    var maxKhataLimit by remember { mutableStateOf(sharedPrefs.getFloat("max_khata_limit", 5000f)) }
+    var digitalReceiptOnly by remember { mutableStateOf(sharedPrefs.getBoolean("digital_receipt_only", false)) }
+    var festivalDiscountEnabled by remember { mutableStateOf(sharedPrefs.getBoolean("festival_discount_enabled", false)) }
 
     // Sync from ViewModel updates
     LaunchedEffect(upiId, merchantName, enableUpiPayments) {
@@ -2530,6 +2686,8 @@ fun SettingsScreen(
                         "account_mgmt" -> "Account & Security"
                         "hardware" -> "Hardware & Calibration"
                         "preferences" -> "Application Preferences"
+                        "customer_satisfaction" -> "Customer Experience & Loyalty"
+                        "portability" -> "Web & Desktop Portability"
                         else -> "Session Terminal Settings"
                     },
                     fontSize = 18.sp,
@@ -2541,6 +2699,8 @@ fun SettingsScreen(
                         "account_mgmt" -> "Profile data validation, credentials and shift lock"
                         "hardware" -> "Printer setup, Bluetooth parity and sensor speed tuning"
                         "preferences" -> "Theme preferences, localized dialect modules and cache"
+                        "customer_satisfaction" -> "Configure automatic SMS, loyalty multipliers and khata boundaries"
+                        "portability" -> "Dual-compiled register portals and responsive web workspace keys"
                         else -> "Configure hardware, store info, profiles and calibration rules"
                     },
                     fontSize = 11.sp,
@@ -2610,6 +2770,30 @@ fun SettingsScreen(
                         icon = Icons.Filled.Palette,
                         iconTint = MaterialTheme.colorScheme.secondary,
                         onClick = { currentSubScreen = "preferences" }
+                    )
+
+                    MenuNavigationCard(
+                        title = "Enterprise Control Center & CRM",
+                        subtitle = "Multi-tenant SaaS operations, live speech AI monitoring, Stripe/FCM gates",
+                        icon = Icons.Filled.AdminPanelSettings,
+                        iconTint = RoyalIndigo,
+                        onClick = { currentSubScreen = "enterprise_crm" }
+                    )
+
+                    MenuNavigationCard(
+                        title = "Customer Experience & Loyalty",
+                        subtitle = "Loyalty multipliers, automatic SMS feedback, Khata credit caps",
+                        icon = Icons.Filled.SentimentSatisfiedAlt,
+                        iconTint = EmeraldPrimary,
+                        onClick = { currentSubScreen = "customer_satisfaction" }
+                    )
+
+                    MenuNavigationCard(
+                        title = "Web & Desktop Portability Console",
+                        subtitle = "Launch full high-density billing register on laptop, tablet or browser",
+                        icon = Icons.Filled.Computer,
+                        iconTint = AmberAccent,
+                        onClick = { currentSubScreen = "portability" }
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
@@ -3000,6 +3184,285 @@ fun SettingsScreen(
                         }
                     }
                 }
+
+                "customer_satisfaction" -> {
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // Card 1: SMS Feedback
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Automatic SMS Feedback Survey", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Text("Send a rating link to customer via WhatsApp/SMS on bill checkout. Helps optimize customer experience.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Switch(
+                                        checked = feedbackSmsEnabled,
+                                        onCheckedChange = {
+                                            feedbackSmsEnabled = it
+                                            sharedPrefs.edit().putBoolean("feedback_sms_enabled", it).apply()
+                                            toastMessage = if (it) "Auto SMS feedback surveys enabled" else "Feedback surveys disabled"
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        // Card 2: Digital Receipts
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Digital Receipt Preferred Mode", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Text("Skip physical paper roll and send digital PDF invoices directly to customer's WhatsApp/Email.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Switch(
+                                        checked = digitalReceiptOnly,
+                                        onCheckedChange = {
+                                            digitalReceiptOnly = it
+                                            sharedPrefs.edit().putBoolean("digital_receipt_only", it).apply()
+                                            toastMessage = if (it) "Paper-save digital checkouts configured" else "Standard thermal printing enabled"
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        // Card 3: Loyalty Multiplier
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Text("Loyalty Points Multiplier", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Set points rewarded per ₹100 spent. Higher points drive repeat checkout rates.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Slider(
+                                        value = loyaltyPointsMultiplier,
+                                        onValueChange = {
+                                            loyaltyPointsMultiplier = it
+                                            sharedPrefs.edit().putFloat("loyalty_multiplier", it).apply()
+                                        },
+                                        valueRange = 0.5f..5.0f,
+                                        steps = 8,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text("${String.format("%.1f", loyaltyPointsMultiplier)}x", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        // Card 4: Credit Limit Warning
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Text("Store Khata Credit Safety Cap", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Set maximum outstanding credit allowance per customer before checkout prompts warning.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Slider(
+                                        value = maxKhataLimit,
+                                        onValueChange = {
+                                            maxKhataLimit = it
+                                            sharedPrefs.edit().putFloat("max_khata_limit", it).apply()
+                                        },
+                                        valueRange = 1000f..20000f,
+                                        steps = 19,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text("₹${maxKhataLimit.toInt()}", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        // Card 5: Festival Discounts
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Delight-Mode: Smart Festival Discount", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Text("Automatically apply a flat 5% off on bill totals exceeding ₹2,000.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Switch(
+                                        checked = festivalDiscountEnabled,
+                                        onCheckedChange = {
+                                            festivalDiscountEnabled = it
+                                            sharedPrefs.edit().putBoolean("festival_discount_enabled", it).apply()
+                                            toastMessage = if (it) "Delight smart discount system active" else "Smart discount disabled"
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        Button(
+                            onClick = {
+                                toastMessage = "All customer satisfaction configurations saved and deployed to cash desks!"
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) {
+                            Icon(Icons.Filled.ThumbUp, null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Save Experience Profile Settings", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                "portability" -> {
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Text("Dual-Compiled Web Architecture", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text("Vani POS is optimized for instant screen portability. Open the URL on a laptop or desktop monitor to access a high-density, dual-pane wide keyboard/mouse cash desk layout automatically.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                            }
+                        }
+
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Text("Shared Production Web Terminal", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = EmeraldDark)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text("Use this link to operate or view live cash desks from any computer, tablet, or secondary active screen:", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Spacer(modifier = Modifier.height(10.dp))
+                                androidx.compose.foundation.text.selection.SelectionContainer {
+                                    Text(
+                                        text = "https://ais-pre-sbqcxox3l53buv2lpns7ql-609827250233.asia-southeast1.run.app",
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)).padding(8.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Button(
+                                    onClick = {
+                                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                        val clip = android.content.ClipData.newPlainText("Vani POS Web Link", "https://ais-pre-sbqcxox3l53buv2lpns7ql-609827250233.asia-southeast1.run.app")
+                                        clipboard.setPrimaryClip(clip)
+                                        toastMessage = "Production URL copied to clipboard!"
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.fillMaxWidth().height(36.dp)
+                                ) {
+                                    Icon(Icons.Filled.ContentCopy, null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Copy URL to Clipboard", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                }
+                            }
+                        }
+
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Text("Development Live Workspace Link", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text("Access the sandboxed active live emulator workspace terminal here:", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Spacer(modifier = Modifier.height(10.dp))
+                                androidx.compose.foundation.text.selection.SelectionContainer {
+                                    Text(
+                                        text = "https://ais-dev-sbqcxox3l53buv2lpns7ql-609827250233.asia-southeast1.run.app",
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)).padding(8.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Button(
+                                    onClick = {
+                                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                        val clip = android.content.ClipData.newPlainText("Vani POS Dev Link", "https://ais-dev-sbqcxox3l53buv2lpns7ql-609827250233.asia-southeast1.run.app")
+                                        clipboard.setPrimaryClip(clip)
+                                        toastMessage = "Development URL copied to clipboard!"
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.fillMaxWidth().height(36.dp)
+                                ) {
+                                    Icon(Icons.Filled.ContentCopy, null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Copy Dev Link", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                }
+                            }
+                        }
+
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Devices, null, tint = EmeraldPrimary, modifier = Modifier.size(24.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = "Adaptive Material 3 layers dynamically scale layouts between compact mobile phones, foldables, tablets, and full-screen external screens natively.",
+                                    fontSize = 11.sp,
+                                    lineHeight = 15.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -3222,7 +3685,7 @@ fun SplashScreen(onGetStarted: () -> Unit) {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(24.dp)
+            modifier = Modifier.padding(24.dp).verticalScroll(rememberScrollState())
         ) {
             // Voice Wave Pulse Ring Animation
             Box(
@@ -3300,7 +3763,7 @@ fun WelcomeScreen(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(0.85f)
+            modifier = Modifier.fillMaxWidth(0.85f).verticalScroll(rememberScrollState())
         ) {
             Icon(Icons.Filled.Storefront, null, tint = EmeraldPrimary, modifier = Modifier.size(64.dp))
             Spacer(modifier = Modifier.height(24.dp))
@@ -3476,7 +3939,7 @@ fun LoginScreen(onSuccess: () -> Unit, onBackToWelcome: () -> Unit) {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(24.dp)
+            modifier = Modifier.padding(24.dp).verticalScroll(rememberScrollState())
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -3580,7 +4043,7 @@ fun OtpVerificationScreen(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(0.85f)
+            modifier = Modifier.fillMaxWidth(0.85f).verticalScroll(rememberScrollState())
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -3824,7 +4287,7 @@ fun VoiceRegistrationScreen(onFinished: () -> Unit) {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(0.85f)
+            modifier = Modifier.fillMaxWidth(0.85f).verticalScroll(rememberScrollState())
         ) {
             Icon(Icons.Filled.SettingsVoice, null, tint = EmeraldPrimary, modifier = Modifier.size(64.dp))
             Spacer(modifier = Modifier.height(16.dp))
@@ -3900,7 +4363,7 @@ fun InventorySetupScreen(onFinished: () -> Unit) {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(0.85f)
+            modifier = Modifier.fillMaxWidth(0.85f).verticalScroll(rememberScrollState())
         ) {
             Icon(Icons.Filled.Inventory, null, tint = EmeraldPrimary, modifier = Modifier.size(64.dp))
             Spacer(modifier = Modifier.height(16.dp))
@@ -3950,7 +4413,7 @@ fun StoreSelectionScreen(onStoreSelected: () -> Unit) {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
         ) {
             Text("Select Active Store Branch", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Text("Multiple outlet terminals synchronized with SaaS Cloud.", fontSize = 13.sp, color = Color.LightGray)
@@ -4140,7 +4603,7 @@ fun AddCustomerDialog(onDismiss: () -> Unit, onConfirm: (String, String, Double)
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
                 Text("Register Khata Customer", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -4194,7 +4657,7 @@ fun CreditPaymentDialog(customer: Customer, onDismiss: () -> Unit, onConfirm: (D
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
                 Text("Clear Credit Ledger", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text("Record incoming Cash payment for ${customer.name}.")

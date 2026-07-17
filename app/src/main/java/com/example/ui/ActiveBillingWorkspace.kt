@@ -685,7 +685,15 @@ fun ManualBillingTab(viewModel: BillingViewModel, products: List<Product>) {
         matchesCategory && matchesQuery
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    val isDefaultScreen = searchQuery.isEmpty() && selectedCategory == "All"
+
+    Column(
+        modifier = if (isDefaultScreen) {
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        } else {
+            Modifier.fillMaxSize()
+        }
+    ) {
         Text(
             text = "Catalogue Inventory Search",
             fontWeight = FontWeight.Bold,
@@ -698,27 +706,32 @@ fun ManualBillingTab(viewModel: BillingViewModel, products: List<Product>) {
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Search item, barcode, synonym...") },
-            leadingIcon = { Icon(Icons.Filled.Search, null, modifier = Modifier.size(20.dp)) },
+            placeholder = { Text("Search item, barcode, synonym...", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Filled.Search, null, modifier = Modifier.size(18.dp)) },
             trailingIcon = {
-                IconButton(onClick = {
-                    if (isVoiceSearching) {
-                        speechRecognizer.stopListening()
-                        isVoiceSearching = false
-                    } else {
-                        voicePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
-                    }
-                }) {
+                IconButton(
+                    onClick = {
+                        if (isVoiceSearching) {
+                            speechRecognizer.stopListening()
+                            isVoiceSearching = false
+                        } else {
+                            voicePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                        }
+                    },
+                    modifier = Modifier.size(36.dp)
+                ) {
                     Icon(
                         imageVector = if (isVoiceSearching) Icons.Filled.Stop else Icons.Filled.Mic,
                         contentDescription = "Voice Search",
                         tint = if (isVoiceSearching) RoseError else EmeraldPrimary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
+            shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = EmeraldPrimary,
                 cursorColor = EmeraldPrimary
@@ -748,7 +761,7 @@ fun ManualBillingTab(viewModel: BillingViewModel, products: List<Product>) {
         Spacer(modifier = Modifier.height(14.dp))
 
         // Grid-based catalog products list
-        if (searchQuery.isEmpty() && selectedCategory == "All") {
+        if (isDefaultScreen) {
             // "Recently Used Products" & "Frequently Sold Products"
             Text(
                 "Frequently Sold Products",
@@ -1084,7 +1097,7 @@ fun ContinuousVoiceTab(viewModel: BillingViewModel) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -1300,7 +1313,7 @@ fun BarcodeScannerTab(viewModel: BillingViewModel, products: List<Product>) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
