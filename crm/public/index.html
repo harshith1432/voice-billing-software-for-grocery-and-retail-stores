@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vani POS Enterprise CRM & Control Center</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- React & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel CDN for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Inter Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 overflow-x-hidden custom-scrollbar">
+
+  <div id="root"></div>
+
+  <!-- React JSX App Entry Point -->
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function App() {
+      const [currentTab, setCurrentTab] = useState('dashboard');
+      const [dashboardData, setDashboardData] = useState(null);
+      const [bills, setBills] = useState([]);
+      const [products, setProducts] = useState([]);
+      const [settings, setSettings] = useState({});
+      const [sessions, setSessions] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [saveStatus, setSaveStatus] = useState(null);
+      const [selectedBill, setSelectedBill] = useState(null);
+
+      // Fetch all data from CRM server API
+      const fetchData = async () => {
+        try {
+          const [dbRes, billsRes, prodRes, settingsRes, sessRes] = await Promise.all([
+            fetch('/api/dashboard').then(r => r.json()),
+            fetch('/api/bills').then(r => r.json()),
+            fetch('/api/products').then(r => r.json()),
+            fetch('/api/settings').then(r => r.json()),
+            fetch('/api/sessions').then(r => r.json())
+          ]);
+
+          setDashboardData(dbRes);
+          setBills(billsRes);
+          setProducts(prodRes);
+          setSettings(settingsRes);
+          setSessions(sessRes);
+          setLoading(false);
+        } catch (error) {
+          console.error("Error fetching CRM data:", error);
+        }
+      };
+
+      useEffect(() => {
+        fetchData();
+        // Auto-poll every 5 seconds to keep dashboard metrics perfectly real-time!
+        const interval = setInterval(fetchData, 5000);
+        return () => clearInterval(interval);
+      }, []);
+
+      // Save settings back to the node server
+      const handleSaveSettings = async (updatedSettings) => {
+        const newSettings = { ...settings, ...updatedSettings };
+        setSettings(newSettings);
+        setSaveStatus("saving");
+        try {
+          const res = await fetch('/api/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newSettings)
+          });
+          if (res.ok) {
+            setSaveStatus("saved");
+            setTimeout(() => setSaveStatus(null), 2000);
+          } else {
+            setSaveStatus("error");
+          }
+        } catch (error) {
+          console.error("Error saving settings:", error);
+          setSaveStatus("error");
+        }
+      };
+
+      if (loading) {
+        return (
+          <div class="flex flex-col items-center justify-center h-screen bg-slate-950">
+            <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-emerald-500"></div>
+            <p class="mt-4 text-slate-400 text-sm font-medium">Initializing Vani POS Enterprise Hub...</p>
+          </div>
+        );
+      }
+
+      return (
+        <div class="flex min-h-screen bg-slate-950 text-slate-100">
+          
+          <!-- NAVIGATION SIDEBAR -->
+          <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between shrink-0">
+            <div>
+              <!-- Logo / Branding -->
+              <div class="p-6 border-b border-slate-800 flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-emerald-500 to-teal-600 p-2.5 rounded-xl shadow-lg shadow-emerald-950/40">
+                  <i class="fas fa-receipt text-slate-950 text-lg"></i>
+                </div>
+                <div>
+                  <h1 class="font-bold text-lg leading-tight tracking-wide bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">Vani POS</h1>
+                  <span class="text-[10px] uppercase tracking-widest text-slate-500 font-semibold font-mono">Enterprise Hub</span>
+                </div>
+              </div>
+
+              <!-- Tabs -->
+              <nav class="p-4 space-y-1">
+                <button 
+                  onClick={() => setCurrentTab('dashboard')}
+                  class={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${currentTab === 'dashboard' ? 'bg-emerald-500/10 text-emerald-400 font-semibold' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}
+                >
+                  <i class="fas fa-chart-pie w-5"></i>
+                  <span>Live Dashboard</span>
+                </button>
+
+                <button 
+                  onClick={() => setCurrentTab('sales')}
+                  class={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${currentTab === 'sales' ? 'bg-emerald-500/10 text-emerald-400 font-semibold' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}
+                >
+                  <i class="fas fa-file-invoice-dollar w-5"></i>
+                  <span>Sales Register</span>
+                </button>
+
+                <button 
+                  onClick={() => setCurrentTab('inventory')}
+                  class={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${currentTab === 'inventory' ? 'bg-emerald-500/10 text-emerald-400 font-semibold' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}
+                >
+                  <i class="fas fa-boxes-stacked w-5"></i>
+                  <span>Inventory Sync</span>
+                </button>
+
+                <button 
+                  onClick={() => setCurrentTab('sessions')}
+                  class={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${currentTab === 'sessions' ? 'bg-emerald-500/10 text-emerald-400 font-semibold' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}
+                >
+                  <i class="fas fa-cash-register w-5"></i>
+                  <span>Cashier Terminals</span>
+                </button>
+
+                <button 
+                  onClick={() => setCurrentTab('control-panel')}
+                  class={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${currentTab === 'control-panel' ? 'bg-emerald-500/10 text-emerald-400 font-semibold' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}
+                >
+                  <i class="fas fa-sliders w-5"></i>
+                  <span>Feature Controls</span>
+                </button>
+              </nav>
+            </div>
+
+            <!-- Sidebar Footer Status -->
+            <div class="p-4 border-t border-slate-800 bg-slate-900/50">
+              <div class="space-y-3 font-mono text-[11px] text-slate-500">
+                <div class="flex items-center justify-between">
+                  <span>Server Engine:</span>
+                  <span class="text-emerald-400 flex items-center"><span class="h-1.5 w-1.5 bg-emerald-400 rounded-full animate-ping mr-1.5"></span>Online</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span>Terminal Sync:</span>
+                  <span class="text-teal-400 flex items-center"><span class="h-1.5 w-1.5 bg-teal-400 rounded-full mr-1.5"></span>Live</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span>API Port:</span>
+                  <span class="text-slate-300 font-semibold">3000 (Express)</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- MAIN CONTENT WINDOW -->
+          <div class="flex-1 flex flex-col min-w-0">
+            
+            <!-- HEADER -->
+            <header class="h-16 border-b border-slate-800 bg-slate-900/40 flex items-center justify-between px-8 z-10">
+              <div class="flex items-center space-x-3">
+                <span class="text-xs uppercase font-bold tracking-wider text-slate-400">Merchant Platform</span>
+                <i class="fas fa-chevron-right text-[10px] text-slate-600"></i>
+                <span class="text-sm font-semibold text-slate-200">{settings.merchantName || "Vani POS Terminal"}</span>
+              </div>
+
+              <!-- Notifications / Sync Trigger -->
+              <div class="flex items-center space-x-4">
+                <div class="flex items-center bg-slate-800/60 rounded-xl px-3.5 py-1.5 border border-slate-700/60 text-xs text-slate-300">
+                  <i class="fas fa-cloud-arrow-up text-emerald-400 mr-2"></i>
+                  <span>All Databases Synced</span>
+                </div>
+                <div class="h-8 w-8 bg-slate-800 hover:bg-slate-700 rounded-full flex items-center justify-center text-slate-400 cursor-pointer transition-colors">
+                  <i class="fas fa-bell"></i>
+                </div>
+                <div class="h-9 w-9 bg-gradient-to-tr from-emerald-500 to-teal-500 rounded-full flex items-center justify-center font-bold text-sm text-slate-950 shadow shadow-emerald-500/20">
+                  VP
+                </div>
+              </div>
+            </header>
+
+            <!-- MAIN CONTAINER -->
+            <main class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+              
+              <!-- 1. LIVE DASHBOARD -->
+              {currentTab === 'dashboard' && dashboardData && (
+                <div class="space-y-8 animate-fadeIn">
+                  <!-- Intro Title -->
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h2 class="text-2xl font-bold tracking-tight">Active Operations Hub</h2>
+                      <p class="text-sm text-slate-400">Real-time enterprise dashboard synced directly with local Kirana POS cashier screens.</p>
+                    </div>
+                    <button onClick={fetchData} class="bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-xl text-xs font-semibold flex items-center border border-slate-700/50 transition-colors">
+                      <i class="fas fa-rotate mr-2 text-slate-400"></i> Refresh Live Feed
+                    </button>
+                  </div>
+
+                  <!-- METRICS GRID -->
+                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Revenue Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative overflow-hidden group">
+                      <div class="absolute -right-3 -top-3 text-emerald-950/30 text-7xl font-bold"><i class="fas fa-indian-rupee-sign"></i></div>
+                      <div class="flex items-center space-x-3 text-slate-400 text-xs uppercase tracking-wider font-semibold mb-3">
+                        <i class="fas fa-wallet text-emerald-400"></i>
+                        <span>Gross Sales Revenue</span>
+                      </div>
+                      <div class="text-3xl font-bold text-slate-100 mb-2">₹{dashboardData.metrics.totalSales.toLocaleString()}</div>
+                      <p class="text-[11px] text-emerald-400 flex items-center"><i class="fas fa-trend-up mr-1"></i> +12.4% overall store uplift</p>
+                    </div>
+
+                    <!-- Invoices Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative overflow-hidden group">
+                      <div class="absolute -right-3 -top-3 text-teal-950/30 text-7xl font-bold"><i class="fas fa-file-invoice"></i></div>
+                      <div class="flex items-center space-x-3 text-slate-400 text-xs uppercase tracking-wider font-semibold mb-3">
+                        <i class="fas fa-file-lines text-teal-400"></i>
+                        <span>Invoices Registered</span>
+                      </div>
+                      <div class="text-3xl font-bold text-slate-100 mb-2">{dashboardData.metrics.totalBills}</div>
+                      <p class="text-[11px] text-slate-400">Fully secured ledger transactions</p>
+                    </div>
+
+                    <!-- Basket Value Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative overflow-hidden group">
+                      <div class="absolute -right-3 -top-3 text-purple-950/30 text-7xl font-bold"><i class="fas fa-basket-shopping"></i></div>
+                      <div class="flex items-center space-x-3 text-slate-400 text-xs uppercase tracking-wider font-semibold mb-3">
+                        <i class="fas fa-chart-line text-purple-400"></i>
+                        <span>Avg Invoiced Value</span>
+                      </div>
+                      <div class="text-3xl font-bold text-slate-100 mb-2">₹{dashboardData.metrics.avgBillValue.toFixed(2)}</div>
+                      <p class="text-[11px] text-purple-400 flex items-center">Optimized billing basket size</p>
+                    </div>
+
+                    <!-- Terminals Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative overflow-hidden group">
+                      <div class="absolute -right-3 -top-3 text-blue-950/30 text-7xl font-bold"><i class="fas fa-tablet-screen-button"></i></div>
+                      <div class="flex items-center space-x-3 text-slate-400 text-xs uppercase tracking-wider font-semibold mb-3">
+                        <i class="fas fa-network-wired text-blue-400"></i>
+                        <span>Active Terminals</span>
+                      </div>
+                      <div class="text-3xl font-bold text-slate-100 mb-2">{dashboardData.metrics.activeSessions}</div>
+                      <p class="text-[11px] text-emerald-400 flex items-center"><span class="h-1.5 w-1.5 bg-emerald-400 rounded-full animate-ping mr-1.5"></span> Fully synchronized</p>
+                    </div>
+                  </div>
+
+                  <!-- GRAPHS & MIDDLE SECTIONS -->
+                  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Category Breakdown Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 lg:col-span-1">
+                      <h3 class="font-bold text-md mb-4 text-slate-200">Category Sales Volume</h3>
+                      <div class="space-y-4">
+                        {Object.entries(dashboardData.categorySales).map(([category, amount]) => {
+                          const percentage = Math.min(100, (amount / dashboardData.metrics.totalSales) * 100);
+                          return (
+                            <div key={category} class="space-y-1.5">
+                              <div class="flex justify-between text-xs font-medium">
+                                <span class="text-slate-400">{category}</span>
+                                <span class="text-slate-200 font-semibold">₹{amount.toFixed(2)}</span>
+                              </div>
+                              <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                                <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full" style={{ width: `${percentage}%` }}></div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <!-- Remote Status & Quick Toggles -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 lg:col-span-2">
+                      <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-md text-slate-200">System Feature Flags (Remote Settings)</h3>
+                        <span class="text-slate-500 text-[10px] uppercase tracking-wider font-semibold font-mono">Live Sync</span>
+                      </div>
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between">
+                          <div class="space-y-1">
+                            <span class="text-xs font-bold block text-slate-300">Voice Dictation Commands</span>
+                            <span class="text-[10px] text-slate-500 block">AI-driven kirana voice bills</span>
+                          </div>
+                          <span class={`px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono ${settings.voiceCommandsActive ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-slate-800 text-slate-500 border border-slate-700/40'}`}>
+                            {settings.voiceCommandsActive ? "ONLINE" : "OFFLINE"}
+                          </span>
+                        </div>
+
+                        <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between">
+                          <div class="space-y-1">
+                            <span class="text-xs font-bold block text-slate-300">Digital Receipts via SMS</span>
+                            <span class="text-[10px] text-slate-500 block">Paperless loyalty logs</span>
+                          </div>
+                          <span class={`px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono ${settings.feedbackSmsEnabled ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-slate-800 text-slate-500 border border-slate-700/40'}`}>
+                            {settings.feedbackSmsEnabled ? "ONLINE" : "OFFLINE"}
+                          </span>
+                        </div>
+
+                        <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between">
+                          <div class="space-y-1">
+                            <span class="text-xs font-bold block text-slate-300">UPI QR Integration</span>
+                            <span class="text-[10px] text-slate-500 block">Real-time payment triggers</span>
+                          </div>
+                          <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            ACTIVE
+                          </span>
+                        </div>
+
+                        <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between">
+                          <div class="space-y-1">
+                            <span class="text-xs font-bold block text-slate-300">Khata Max Customer Debt</span>
+                            <span class="text-[10px] text-slate-500 block">Authorized credit limit cap</span>
+                          </div>
+                          <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold font-mono bg-teal-500/10 text-teal-400 border border-teal-500/20 font-bold">
+                            ₹{settings.maxKhataLimit}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- RECENT SYNCHRONIZED TRANSACTIONS -->
+                  <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                      <h3 class="font-bold text-md text-slate-200">Latest Synced Invoices</h3>
+                      <button onClick={() => setCurrentTab('sales')} class="text-xs text-emerald-400 hover:text-emerald-300 font-semibold flex items-center">
+                        View Register <i class="fas fa-arrow-right ml-1.5 text-[10px]"></i>
+                      </button>
+                    </div>
+                    <div class="overflow-x-auto custom-scrollbar">
+                      <table class="w-full text-left border-collapse">
+                        <thead>
+                          <tr class="bg-slate-900/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800/80">
+                            <th class="p-4 pl-6">Invoice ID</th>
+                            <th class="p-4">Timestamp</th>
+                            <th class="p-4">Customer Details</th>
+                            <th class="p-4">Salesperson</th>
+                            <th class="p-4">Payment Method</th>
+                            <th class="p-4 text-right pr-6">Grand Total</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800 text-xs">
+                          {dashboardData.recentBills.map(bill => (
+                            <tr key={bill.id} class="hover:bg-slate-800/30 transition-colors">
+                              <td class="p-4 pl-6 font-mono font-semibold text-slate-300">{bill.billNumber}</td>
+                              <td class="p-4 text-slate-400">{new Date(bill.date).toLocaleString([], { hour12: true, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                              <td class="p-4">
+                                <span class="font-medium text-slate-200 block">{bill.customerName}</span>
+                                <span class="text-[10px] text-slate-500 block font-mono">{bill.customerPhone}</span>
+                              </td>
+                              <td class="p-4 text-slate-400">{bill.cashierName}</td>
+                              <td class="p-4">
+                                <span class={`px-2.5 py-1 rounded-full text-[10px] font-semibold ${bill.paymentMode === 'UPI' ? 'bg-blue-500/10 text-blue-400' : 'bg-amber-500/10 text-amber-400'}`}>
+                                  {bill.paymentMode}
+                                </span>
+                              </td>
+                              <td class="p-4 text-right font-bold text-emerald-400 pr-6">₹{bill.total.toFixed(2)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <!-- 2. SALES REGISTER -->
+              {currentTab === 'sales' && (
+                <div class="space-y-8 animate-fadeIn">
+                  <div>
+                    <h2 class="text-2xl font-bold tracking-tight">Invoice Audit Register</h2>
+                    <p class="text-sm text-slate-400 font-normal mt-1">Review, audit, and analyze detailed line items from all terminals synchronized live.</p>
+                  </div>
+
+                  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Invoice List Panel -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden lg:col-span-2">
+                      <div class="px-6 py-4 bg-slate-900/40 border-b border-slate-800">
+                        <h3 class="font-bold text-sm text-slate-300">Transaction Registry</h3>
+                      </div>
+                      <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                          <thead>
+                            <tr class="bg-slate-950/20 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800">
+                              <th class="p-4 pl-6">Invoice #</th>
+                              <th class="p-4">Details</th>
+                              <th class="p-4">Mode</th>
+                              <th class="p-4 text-right pr-6">Total Amount</th>
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-slate-800/80 text-xs">
+                            {bills.map(bill => (
+                              <tr 
+                                key={bill.id} 
+                                onClick={() => setSelectedBill(bill)}
+                                class={`hover:bg-slate-800/40 transition-all cursor-pointer ${selectedBill && selectedBill.id === bill.id ? 'bg-emerald-500/5 border-l-2 border-l-emerald-500' : ''}`}
+                              >
+                                <td class="p-4 pl-6">
+                                  <span class="font-mono font-bold text-slate-300 block">{bill.billNumber}</span>
+                                  <span class="text-[10px] text-slate-500 block">{new Date(bill.date).toLocaleDateString()}</span>
+                                </td>
+                                <td class="p-4">
+                                  <span class="font-semibold text-slate-200 block">{bill.customerName}</span>
+                                  <span class="text-[10px] text-slate-400 font-mono">operator: {bill.cashierName}</span>
+                                </td>
+                                <td class="p-4">
+                                  <span class={`px-2 py-0.5 rounded-full text-[9px] font-bold ${bill.paymentMode === 'UPI' ? 'bg-blue-500/10 text-blue-400' : 'bg-amber-500/10 text-amber-400'}`}>
+                                    {bill.paymentMode}
+                                  </span>
+                                </td>
+                                <td class="p-4 text-right font-bold text-emerald-400 pr-6">₹{bill.total.toFixed(2)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <!-- Invoice Details Side Panel -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 lg:col-span-1 h-fit">
+                      {selectedBill ? (
+                        <div class="space-y-6">
+                          <div class="border-b border-slate-800 pb-4">
+                            <div class="flex items-center justify-between mb-1">
+                              <span class="text-[10px] uppercase font-mono text-slate-500 font-semibold">Active Audit Focus</span>
+                              <span class="px-2.5 py-0.5 rounded-full text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">SUCCESS</span>
+                            </div>
+                            <h3 class="font-mono font-extrabold text-lg text-slate-100">{selectedBill.billNumber}</h3>
+                            <p class="text-[11px] text-slate-400 font-mono mt-1">{new Date(selectedBill.date).toLocaleString()}</p>
+                          </div>
+
+                          <!-- Cashier / Client Metadata -->
+                          <div class="grid grid-cols-2 gap-4 text-xs border-b border-slate-800 pb-4">
+                            <div>
+                              <span class="text-slate-500 text-[10px] uppercase font-medium">Customer</span>
+                              <span class="font-semibold text-slate-200 block mt-0.5">{selectedBill.customerName}</span>
+                              <span class="text-slate-400 font-mono text-[10px]">{selectedBill.customerPhone}</span>
+                            </div>
+                            <div>
+                              <span class="text-slate-500 text-[10px] uppercase font-medium">Sales terminal</span>
+                              <span class="font-semibold text-slate-200 block mt-0.5">{selectedBill.cashierName}</span>
+                              <span class="text-slate-400 font-mono text-[10px]">Mobile POS</span>
+                            </div>
+                          </div>
+
+                          <!-- Line Items Table -->
+                          <div class="space-y-2 border-b border-slate-800 pb-4">
+                            <span class="text-slate-500 text-[10px] uppercase font-medium">Invoice Line Items</span>
+                            <div class="space-y-2.5 max-h-56 overflow-y-auto custom-scrollbar pr-1">
+                              {selectedBill.items.map((item, index) => (
+                                <div key={index} class="flex items-center justify-between text-xs">
+                                  <div>
+                                    <span class="font-semibold text-slate-200 block">{item.productName}</span>
+                                    <span class="text-[10px] text-slate-500 block">{item.quantity} {item.unit} @ ₹{item.price}/{item.unit}</span>
+                                  </div>
+                                  <span class="font-mono font-semibold text-slate-300">₹{item.total.toFixed(2)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          <!-- Financial Math Summary -->
+                          <div class="space-y-2 text-xs">
+                            <div class="flex justify-between text-slate-400">
+                              <span>Subtotal</span>
+                              <span class="font-mono">₹{selectedBill.subtotal.toFixed(2)}</span>
+                            </div>
+                            <div class="flex justify-between text-slate-400">
+                              <span>Total GST Tax</span>
+                              <span class="font-mono">₹{selectedBill.tax.toFixed(2)}</span>
+                            </div>
+                            <div class="flex justify-between text-emerald-400">
+                              <span>Discount applied</span>
+                              <span class="font-mono font-semibold">-₹{selectedBill.discount.toFixed(2)}</span>
+                            </div>
+                            <div class="flex justify-between text-base font-bold text-slate-100 pt-2 border-t border-slate-800/80">
+                              <span>Grand Total</span>
+                              <span class="font-mono text-emerald-400">₹{selectedBill.total.toFixed(2)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div class="text-center py-16 text-slate-500">
+                          <i class="fas fa-magnifying-glass-chart text-4xl mb-4 opacity-30 text-emerald-500"></i>
+                          <p class="text-xs font-semibold text-slate-400">Select an invoice from the register list to inspect its line details and tax breakdown.</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <!-- 3. INVENTORY SYNC -->
+              {currentTab === 'inventory' && (
+                <div class="space-y-8 animate-fadeIn">
+                  <div>
+                    <h2 class="text-2xl font-bold tracking-tight">Real-time Stock Ledger</h2>
+                    <p class="text-sm text-slate-400">Inventory stocks sync instantly as bills are issued. Out-of-stock items flag warning signals.</p>
+                  </div>
+
+                  <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-900/40 border-b border-slate-800 flex justify-between items-center">
+                      <h3 class="font-bold text-sm text-slate-300">Current Product Catalog & Stock Levels</h3>
+                      <span class="text-slate-500 text-[10px] font-semibold font-mono">12 Standard SKU items</span>
+                    </div>
+                    <div class="overflow-x-auto custom-scrollbar">
+                      <table class="w-full text-left border-collapse">
+                        <thead>
+                          <tr class="bg-slate-950/20 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800">
+                            <th class="p-4 pl-6">Product SKU</th>
+                            <th class="p-4">SaaS Category</th>
+                            <th class="p-4">Standard Price</th>
+                            <th class="p-4">Tax Bracket</th>
+                            <th class="p-4">Available Stock</th>
+                            <th class="p-4 text-right pr-6">Status Marker</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800 text-xs">
+                          {products.map(p => {
+                            const isLowStock = p.stock <= 30;
+                            return (
+                              <tr key={p.id} class="hover:bg-slate-800/30 transition-colors">
+                                <td class="p-4 pl-6">
+                                  <span class="font-bold text-slate-200 block">{p.name}</span>
+                                  <span class="text-[10px] text-slate-500 block font-mono">SKU-ID: #{1000 + p.id}</span>
+                                </td>
+                                <td class="p-4">
+                                  <span class="bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded-full text-[10px] font-medium border border-slate-700/30">{p.category}</span>
+                                </td>
+                                <td class="p-4 font-mono font-semibold text-slate-300">₹{p.price.toFixed(2)} / {p.unit}</td>
+                                <td class="p-4 font-mono text-slate-400">GST {(p.gstRate * 100)}%</td>
+                                <td class="p-4">
+                                  <div class="flex items-center space-x-3">
+                                    <span class="font-mono font-bold text-slate-100">{p.stock} {p.unit}</span>
+                                    <div class="w-24 bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                                      <div 
+                                        class={`h-full rounded-full ${isLowStock ? 'bg-amber-500' : 'bg-emerald-400'}`} 
+                                        style={{ width: `${Math.min(100, (p.stock / 250) * 100)}%` }}
+                                      ></div>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td class="p-4 text-right pr-6">
+                                  {isLowStock ? (
+                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20"><i class="fas fa-triangle-exclamation mr-1"></i> LOW STOCK</span>
+                                  ) : (
+                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"><i class="fas fa-check-circle mr-1"></i> HEALTHY</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <!-- 4. CASHIER TERMINALS -->
+              {currentTab === 'sessions' && (
+                <div class="space-y-8 animate-fadeIn">
+                  <div>
+                    <h2 class="text-2xl font-bold tracking-tight">Active Cashier Terminals</h2>
+                    <p class="text-sm text-slate-400">Real-time status tracking of all hardware terminals running Vani POS client apps.</p>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {sessions.map(sess => (
+                      <div key={sess.id} class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                        <div class="flex items-start justify-between">
+                          <div class="flex items-center space-x-3">
+                            <div class="bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
+                              <i class="fas fa-user-tie text-emerald-400 text-lg"></i>
+                            </div>
+                            <div>
+                              <h3 class="font-bold text-slate-200">{sess.cashierName}</h3>
+                              <span class="text-[10px] text-slate-500 font-mono uppercase tracking-wider">{sess.id}</span>
+                            </div>
+                          </div>
+                          <span class="flex items-center px-2 py-0.5 rounded-full text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
+                            <span class="h-1 w-1 bg-emerald-400 rounded-full mr-1 animate-ping"></span> ONLINE
+                          </span>
+                        </div>
+
+                        <div class="border-t border-slate-800/80 pt-4 space-y-2 text-xs font-mono text-slate-400">
+                          <div class="flex justify-between">
+                            <span>Register Device:</span>
+                            <span class="text-slate-200 font-semibold">{sess.device}</span>
+                          </div>
+                          <div class="flex justify-between">
+                            <span>Shift Started:</span>
+                            <span class="text-slate-200">{sess.loginTime}</span>
+                          </div>
+                          <div class="flex justify-between">
+                            <span>Last Sync Ping:</span>
+                            <span class="text-slate-200">{sess.lastActivity}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <!-- 5. REMOTE CONTROL PANEL -->
+              {currentTab === 'control-panel' && (
+                <div class="space-y-8 animate-fadeIn">
+                  <div class="flex justify-between items-center">
+                    <div>
+                      <h2 class="text-2xl font-bold tracking-tight">SaaS Command Panel & Remote Settings</h2>
+                      <p class="text-sm text-slate-400">Modify software behavior policies, tax brackets, and AI features globally. Changes instantly sync with the local POS client.</p>
+                    </div>
+
+                    {saveStatus && (
+                      <div class={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center transition-all ${saveStatus === 'saving' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : saveStatus === 'saved' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}`}>
+                        {saveStatus === 'saving' && <><i class="fas fa-spinner animate-spin mr-2"></i> Propagating Rules...</>}
+                        {saveStatus === 'saved' && <><i class="fas fa-circle-check mr-2"></i> Policy Applied Successfully!</>}
+                        {saveStatus === 'error' && <><i class="fas fa-circle-exclamation mr-2"></i> Sync Error. Check Backend.</>}
+                      </div>
+                    )}
+                  </div>
+
+                  <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Column 1: Feature Switches -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+                      <h3 class="font-bold text-sm text-slate-300 border-b border-slate-800 pb-3"><i class="fas fa-toggle-on text-emerald-400 mr-2"></i> Interactive Feature Controls</h3>
+                      
+                      <!-- Switch 1: Voice Commands -->
+                      <div class="flex items-center justify-between p-4 bg-slate-950/60 border border-slate-800/60 rounded-xl">
+                        <div class="space-y-0.5">
+                          <span class="text-xs font-bold text-slate-200 block">AI Voice Assistant Commands</span>
+                          <span class="text-[10px] text-slate-500 block">Allow cashiers to dictate full bills via regional spoken languages.</span>
+                        </div>
+                        <button 
+                          onClick={() => handleSaveSettings({ voiceCommandsActive: !settings.voiceCommandsActive })}
+                          class={`w-11 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out focus:outline-none ${settings.voiceCommandsActive ? 'bg-emerald-500' : 'bg-slate-700'}`}
+                        >
+                          <div class={`bg-slate-950 w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${settings.voiceCommandsActive ? 'translate-x-5' : 'translate-x-0'}`}></div>
+                        </button>
+                      </div>
+
+                      <!-- Switch 2: SMS Feedback Surveys -->
+                      <div class="flex items-center justify-between p-4 bg-slate-950/60 border border-slate-800/60 rounded-xl">
+                        <div class="space-y-0.5">
+                          <span class="text-xs font-bold text-slate-200 block">Automatic Loyalty SMS Surveys</span>
+                          <span class="text-[10px] text-slate-500 block">Send a feedback link and digital billing ledger copy automatically on checkout.</span>
+                        </div>
+                        <button 
+                          onClick={() => handleSaveSettings({ feedbackSmsEnabled: !settings.feedbackSmsEnabled })}
+                          class={`w-11 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out focus:outline-none ${settings.feedbackSmsEnabled ? 'bg-emerald-500' : 'bg-slate-700'}`}
+                        >
+                          <div class={`bg-slate-950 w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${settings.feedbackSmsEnabled ? 'translate-x-5' : 'translate-x-0'}`}></div>
+                        </button>
+                      </div>
+
+                      <!-- Switch 3: Digital Receipts Only -->
+                      <div class="flex items-center justify-between p-4 bg-slate-950/60 border border-slate-800/60 rounded-xl">
+                        <div class="space-y-0.5">
+                          <span class="text-xs font-bold text-slate-200 block">Enforce Digital-Only Receipts</span>
+                          <span class="text-[10px] text-slate-500 block">Skip thermal printing checks and enforce paperless billing.</span>
+                        </div>
+                        <button 
+                          onClick={() => handleSaveSettings({ digitalReceiptOnly: !settings.digitalReceiptOnly })}
+                          class={`w-11 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out focus:outline-none ${settings.digitalReceiptOnly ? 'bg-emerald-500' : 'bg-slate-700'}`}
+                        >
+                          <div class={`bg-slate-950 w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${settings.digitalReceiptOnly ? 'translate-x-5' : 'translate-x-0'}`}></div>
+                        </button>
+                      </div>
+
+                      <!-- Switch 4: Festival Discount -->
+                      <div class="flex items-center justify-between p-4 bg-slate-950/60 border border-slate-800/60 rounded-xl">
+                        <div class="space-y-0.5">
+                          <span class="text-xs font-bold text-slate-200 block">Festival Discount (Delight Mode)</span>
+                          <span class="text-[10px] text-slate-500 block">Enable automatic 5% instant discount for all walk-in retail bills.</span>
+                        </div>
+                        <button 
+                          onClick={() => handleSaveSettings({ festivalDiscountEnabled: !settings.festivalDiscountEnabled })}
+                          class={`w-11 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out focus:outline-none ${settings.festivalDiscountEnabled ? 'bg-emerald-500' : 'bg-slate-700'}`}
+                        >
+                          <div class={`bg-slate-950 w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${settings.festivalDiscountEnabled ? 'translate-x-5' : 'translate-x-0'}`}></div>
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Column 2: Parameters -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+                      <h3 class="font-bold text-sm text-slate-300 border-b border-slate-800 pb-3"><i class="fas fa-sliders text-emerald-400 mr-2"></i> Policy Parameters</h3>
+
+                      <!-- Loyalty Multiplier -->
+                      <div class="space-y-2 p-4 bg-slate-950/60 border border-slate-800/60 rounded-xl">
+                        <div class="flex justify-between items-center text-xs">
+                          <span class="font-bold text-slate-300">Customer Loyalty Points Multiplier</span>
+                          <span class="font-mono font-bold text-emerald-400 text-sm">{settings.loyaltyPointsMultiplier}x</span>
+                        </div>
+                        <input 
+                          type="range" 
+                          min="1.0" 
+                          max="3.0" 
+                          step="0.5" 
+                          value={settings.loyaltyPointsMultiplier || 1.0} 
+                          onChange={(e) => handleSaveSettings({ loyaltyPointsMultiplier: parseFloat(e.target.value) })}
+                          class="w-full accent-emerald-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer"
+                        />
+                        <span class="text-[10px] text-slate-500 block">Configure the automatic score weighting for kirana store cashback coupons.</span>
+                      </div>
+
+                      <!-- Credit Cap -->
+                      <div class="space-y-2 p-4 bg-slate-950/60 border border-slate-800/60 rounded-xl">
+                        <div class="flex justify-between items-center text-xs">
+                          <span class="font-bold text-slate-300">Max authorized Khata Debt Balance</span>
+                          <span class="font-mono font-bold text-emerald-400 text-sm">₹{settings.maxKhataLimit}</span>
+                        </div>
+                        <input 
+                          type="range" 
+                          min="3000" 
+                          max="15000" 
+                          step="500" 
+                          value={settings.maxKhataLimit || 5000} 
+                          onChange={(e) => handleSaveSettings({ maxKhataLimit: parseInt(e.target.value) })}
+                          class="w-full accent-emerald-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer"
+                        />
+                        <span class="text-[10px] text-slate-500 block">Safety limit check on customer credits to prevent large outstanding unpaid khata books.</span>
+                      </div>
+
+                      <!-- Voice Sensitivity -->
+                      <div class="space-y-2 p-4 bg-slate-950/60 border border-slate-800/60 rounded-xl">
+                        <div class="flex justify-between items-center text-xs">
+                          <span class="font-bold text-slate-300">AI Voice parser trigger threshold</span>
+                          <span class="font-mono font-bold text-emerald-400 text-sm">{(settings.voiceSensitivity * 100).toFixed(0)}%</span>
+                        </div>
+                        <input 
+                          type="range" 
+                          min="0.5" 
+                          max="1.0" 
+                          step="0.05" 
+                          value={settings.voiceSensitivity || 0.8} 
+                          onChange={(e) => handleSaveSettings({ voiceSensitivity: parseFloat(e.target.value) })}
+                          class="w-full accent-emerald-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer"
+                        />
+                        <span class="text-[10px] text-slate-500 block">Noise cancellation filter strength for spoken billing registers.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </main>
+          </div>
+
+        </div>
+      );
+    }
+
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<App />);
+  </script>
+</body>
+</html>

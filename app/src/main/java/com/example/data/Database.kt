@@ -104,6 +104,9 @@ interface BillDao {
     @Query("SELECT * FROM bill_items WHERE billId = :billId")
     suspend fun getItemsForBill(billId: Int): List<BillItem>
 
+    @Query("SELECT * FROM bills WHERE id = :billId")
+    suspend fun getBillById(billId: Int): Bill?
+
     @Query("UPDATE bills SET isSynced = 1 WHERE id = :billId")
     suspend fun markSynced(billId: Int)
 }

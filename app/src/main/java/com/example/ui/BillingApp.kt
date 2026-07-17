@@ -2590,14 +2590,6 @@ fun SettingsScreen(
     var currentSubScreen by remember { mutableStateOf<String?>(null) }
     var toastMessage by remember { mutableStateOf<String?>(null) }
 
-    if (currentSubScreen == "enterprise_crm") {
-        EnterpriseCRMControlCenter(
-            viewModel = viewModel,
-            onBack = { currentSubScreen = null }
-        )
-        return
-    }
-
     // --- State variables for Store Profile sub-screen ---
     var storeName by remember { mutableStateOf(merchantName) }
     var storeGstin by remember { mutableStateOf(sharedPrefs.getString("gstin", "29AAVC8721B1ZX") ?: "29AAVC8721B1ZX") }
@@ -2770,14 +2762,6 @@ fun SettingsScreen(
                         icon = Icons.Filled.Palette,
                         iconTint = MaterialTheme.colorScheme.secondary,
                         onClick = { currentSubScreen = "preferences" }
-                    )
-
-                    MenuNavigationCard(
-                        title = "Enterprise Control Center & CRM",
-                        subtitle = "Multi-tenant SaaS operations, live speech AI monitoring, Stripe/FCM gates",
-                        icon = Icons.Filled.AdminPanelSettings,
-                        iconTint = RoyalIndigo,
-                        onClick = { currentSubScreen = "enterprise_crm" }
                     )
 
                     MenuNavigationCard(
