@@ -1,0 +1,35 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:type="linear">
+                <!-- Premium Slate Dark background with soft gradient -->
+                <item android:color="#0F172A" android:offset="0.0"/>
+                <item android:color="#1E293B" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft decorative diagonal brand stripes -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M-10,30 L118,158"
+        android:strokeWidth="12"
+        android:strokeColor="#10B981"
+        android:strokeAlpha="0.04" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10, -20 L138,108"
+        android:strokeWidth="8"
+        android:strokeColor="#6366F1"
+        android:strokeAlpha="0.04" />
+</vector>

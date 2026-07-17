@@ -1,0 +1,6 @@
+{
+  "name": "Vani POS",
+  "description": "An enterprise-grade, offline-first AI Voice Billing platform for retail, grocery, and kirana stores.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
